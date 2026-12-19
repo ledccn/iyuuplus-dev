@@ -263,7 +263,7 @@ abstract class BaseDriver implements DownloaderInterface, DownloaderLinkInterfac
                 }
             }
         } catch (Throwable $exception) {
-            throw new TorrentException('下载内容不是有效种子文件：' . $exception->getMessage(), 0, $exception);
+            throw new TorrentException('下载内容不是有效种子文件：' . $metadata, 0, $exception);
         } finally {
             restore_error_handler();
         }
