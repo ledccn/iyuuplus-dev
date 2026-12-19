@@ -70,7 +70,7 @@ class ReseedController extends Crud
     }
 
     /**
-     * 批量修改辅种状态。仅提交 status 时更新全部记录。
+     * 批量修改辅种状态。指定 ids 或显式传入 all: true 更新全部记录，二者互斥。
      * @throws BusinessException
      */
     public function batchStatus(Request $request): Response
@@ -85,6 +85,9 @@ class ReseedController extends Crud
 
         $builder = $this->model->where('status', '<>', $status->value);
         if (array_key_exists('ids', $data)) {
+            if (array_key_exists('all', $data)) {
+                return $this->fail('ids 和 all 不能同时传入');
+            }
             $ids = $data['ids'];
             if (!is_array($ids) || !$ids) {
                 return $this->fail('请选择辅种记录');
@@ -95,9 +98,8 @@ class ReseedController extends Crud
                 }
             }
             $builder->whereIn($this->model->getKeyName(), $ids);
-        } elseif (count($data) !== 1) {
-            // 防止 ID 参数名拼错时误更新全表。
-            return $this->fail('请使用 ids 指定辅种记录');
+        } elseif (($data['all'] ?? null) !== true || array_diff_key($data, ['status' => true, 'all' => true])) {
+            return $this->fail('请指定 ids，或仅提交 status 和 all: true 以更新全部记录');
         }
 
         $count = $builder->update(['status' => $status->value]);
