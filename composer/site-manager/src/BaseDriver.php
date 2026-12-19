@@ -18,6 +18,7 @@ use Iyuu\SiteManager\Exception\EmptyListException;
 use Iyuu\SiteManager\Exception\TorrentException;
 use Iyuu\SiteManager\Spider\SpiderTorrents;
 use Ledc\Curl\Curl;
+use Rhilip\Bencode\TorrentFile;
 use RuntimeException;
 use Throwable;
 use Webman\Event\Event;
@@ -192,6 +193,7 @@ abstract class BaseDriver implements DownloaderInterface, DownloaderLinkInterfac
             $this->afterDownload($curl, $torrent);
             // 解析响应结果
             if ($curl->isSuccess()) {
+                $this->validateTorrent((string)$curl->response);
                 return new Response($curl->response, true);
             }
 
@@ -217,12 +219,53 @@ abstract class BaseDriver implements DownloaderInterface, DownloaderLinkInterfac
             $this->afterDownload($curl, $spiderTorrents);
             // 解析响应结果
             if ($curl->isSuccess()) {
+                $this->validateTorrent((string)$curl->response);
                 return $curl->response;
             }
 
             $this->throwException($curl);
         } catch (Error|Exception|Throwable $throwable) {
             throw new TorrentException($throwable->getMessage(), $throwable->getCode());
+        }
+    }
+
+    /**
+     * HTTP 成功不代表返回了种子，校验完整 Bencode 和必要的种子字段。
+     * 不要求 announce 或固定文件头，也不修改原始种子内容。
+     * @throws TorrentException
+     */
+    protected function validateTorrent(string $metadata): void
+    {
+        set_error_handler(static function ($severity, $message, $file, $line) {
+            throw new \ErrorException($message, 0, $severity, $file, $line);
+        });
+        try {
+            $torrent = TorrentFile::loadFromString($metadata);
+            $info = $torrent->getInfoData();
+            if ($metadata[0] !== 'd' || $info['name'] === '' || $info['piece length'] <= 0) {
+                throw new RuntimeException('种子必要字段无效');
+            }
+            if (isset($info['meta version'])) {
+                if ($info['meta version'] !== 2 || empty($info['file tree']) || !is_array($info['file tree'])) {
+                    throw new RuntimeException('种子文件树无效');
+                }
+            }
+            if (!isset($info['meta version']) || isset($info['pieces'])) {
+                if (!is_string($info['pieces'] ?? null) || strlen($info['pieces']) % 20 !== 0) {
+                    throw new RuntimeException('种子分片信息无效');
+                }
+                if (isset($info['length'])) {
+                    if (!is_int($info['length']) || $info['length'] < 0) {
+                        throw new RuntimeException('种子文件长度无效');
+                    }
+                } elseif (empty($info['files']) || !is_array($info['files'])) {
+                    throw new RuntimeException('种子文件列表无效');
+                }
+            }
+        } catch (Throwable $exception) {
+            throw new TorrentException('下载内容不是有效种子文件：' . $metadata, 0, $exception);
+        } finally {
+            restore_error_handler();
         }
     }
 

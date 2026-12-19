@@ -13,6 +13,7 @@
     "ledc/curl": ">=8.1",
     "ledc/pipeline": ">=8.0",
     "ledc/container": ">=8.3",
+    "rhilip/bencode": "^2.4",
     "ext-json": "*",
     "ext-mbstring": "*",
     "ext-curl": "*",
