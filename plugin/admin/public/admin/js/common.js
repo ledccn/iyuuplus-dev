@@ -36,3 +36,17 @@ layui.$(function () {
     toggleSearchFormShow();
 });
 
+
+/**
+ * 服务端排序沿用表格当前已提交的筛选条件。
+ */
+function reloadTableOnSort(obj) {
+    layui.table.reload(obj.config.id, {
+        initSort: {field: obj.field, type: obj.type},
+        scrollPos: "fixed",
+        where: Object.assign({}, obj.config.where, {
+            field: obj.field,
+            order: obj.type
+        })
+    });
+}

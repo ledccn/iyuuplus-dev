@@ -262,16 +262,7 @@
                     })
                 });
 
-                table.on("sort(data-table)", function(obj){
-                    table.reload("data-table", {
-                        initSort: obj,
-                        scrollPos: "fixed",
-                        where: {
-                            field: obj.field,
-                            order: obj.type
-                        }
-                    });
-                });
+                table.on("sort(data-table)", reloadTableOnSort);
 
                 window.add = function() {
                     layer.open({

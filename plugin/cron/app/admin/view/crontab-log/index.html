@@ -190,16 +190,7 @@
         });
 
         // 表格排序事件
-        table.on("sort(data-table)", function (obj) {
-            table.reload("data-table", {
-                initSort: obj,
-                scrollPos: "fixed",
-                where: {
-                    field: obj.field,
-                    order: obj.type
-                }
-            });
-        });
+        table.on("sort(data-table)", reloadTableOnSort);
 
         // 表格编辑数据
         let edit = function (obj) {

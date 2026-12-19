@@ -324,16 +324,7 @@
         });
 
         // 表格排序事件
-        table.on("sort(data-table)", function (obj) {
-            table.reload("data-table", {
-                initSort: obj,
-                scrollPos: "fixed",
-                where: {
-                    field: obj.field,
-                    order: obj.type
-                }
-            });
-        });
+        table.on("sort(data-table)", reloadTableOnSort);
 
         // 表格新增数据
         let add = function () {
