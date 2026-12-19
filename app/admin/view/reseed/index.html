@@ -71,6 +71,12 @@
             title="把失败的种子批量变更为待辅种">
         <i class="layui-icon layui-icon-refresh"></i>重试失败的种子
     </button>
+    <button class="pear-btn pear-btn-primary pear-btn-md" lay-event="batchRetry" permission="admin.reseed.batchStatus"
+            title="将选中记录设为待辅种，等待重新调度">重试选中</button>
+    <button class="pear-btn pear-btn-md" lay-event="batchSuccess" permission="admin.reseed.batchStatus" 
+            title="将选中记录标为成功">标为成功</button>
+    <button class="pear-btn pear-btn-md" lay-event="batchFail" permission="admin.reseed.batchStatus" 
+            title="将选中记录标为失败">标为失败</button>
     <button class="pear-btn pear-btn-danger pear-btn-md" lay-event="batchRemove" permission="admin.reseed.delete">
         <i class="layui-icon layui-icon-delete"></i>删除
     </button>
@@ -95,7 +101,7 @@
     // 相关常量
     const PRIMARY_KEY = "reseed_id";
     const SELECT_API = "/admin/reseed/select";
-    const UPDATE_API = "/admin/reseed/update";
+    const BATCH_STATUS_API = "/admin/reseed/batchStatus";
     const DELETE_API = "/admin/reseed/delete";
     const CLEAR_API = "/admin/reseed/clear";
     const INSERT_URL = "/admin/reseed/insert";
@@ -428,6 +434,12 @@
                         return layui.popup.success("刷新成功", refreshTable);
                     }
                 })
+            } else if (obj.event === "batchRetry") {
+                batchUpdateStatus(obj, 0, "待辅种，等待重新调度");
+            } else if (obj.event === "batchSuccess") {
+                batchUpdateStatus(obj, 1, "成功");
+            } else if (obj.event === "batchFail") {
+                batchUpdateStatus(obj, 2, "失败");
             } else if (obj.event === "batchRemove") {
                 batchRemove(obj);
             } else if (obj.event === "batchClear") {
@@ -526,6 +538,37 @@
         // 删除一行
         let remove = function (obj) {
             return doRemove(obj.data[PRIMARY_KEY]);
+        }
+
+        function batchUpdateStatus(obj, status, statusText) {
+            const checkIds = common.checkField(obj, PRIMARY_KEY);
+            if (!checkIds) {
+                return layui.popup.warning("未选中数据");
+            }
+            const ids = checkIds.split(",");
+            layer.confirm(`确定将选中的 ${ids.length} 条记录设为${statusText}？`, {icon: 3}, function (index) {
+                layer.close(index);
+                const loading = layer.load();
+                $.ajax({
+                    url: BATCH_STATUS_API,
+                    type: "post",
+                    dataType: "json",
+                    contentType: "application/json",
+                    data: JSON.stringify({status, ids}),
+                    success: function (res) {
+                        if (res.code) {
+                            return layui.popup.failure(res.msg);
+                        }
+                        layui.popup.success(`已更新 ${res.data.count} 条记录`, refreshTable);
+                    },
+                    error: function () {
+                        layui.popup.failure("批量更新失败，请刷新列表后重试");
+                    },
+                    complete: function () {
+                        layer.close(loading);
+                    }
+                });
+            });
         }
 
         // 删除多行

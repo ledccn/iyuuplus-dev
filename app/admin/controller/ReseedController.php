@@ -70,6 +70,41 @@ class ReseedController extends Crud
     }
 
     /**
+     * 批量修改辅种状态。仅提交 status 时更新全部记录。
+     * @throws BusinessException
+     */
+    public function batchStatus(Request $request): Response
+    {
+        $data = $request->canOnlyPost()->post();
+        $value = $data['status'] ?? null;
+        $status = (is_int($value) || (is_string($value) && ctype_digit($value)))
+            ? ReseedStatusEnums::tryFrom((int)$value) : null;
+        if (!$status) {
+            return $this->fail('无效的辅种状态');
+        }
+
+        $builder = $this->model->where('status', '<>', $status->value);
+        if (array_key_exists('ids', $data)) {
+            $ids = $data['ids'];
+            if (!is_array($ids) || !$ids) {
+                return $this->fail('请选择辅种记录');
+            }
+            foreach ($ids as $id) {
+                if ((!is_int($id) && !is_string($id)) || !filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])) {
+                    return $this->fail('无效的辅种记录 ID');
+                }
+            }
+            $builder->whereIn($this->model->getKeyName(), $ids);
+        } elseif (count($data) !== 1) {
+            // 防止 ID 参数名拼错时误更新全表。
+            return $this->fail('请使用 ids 指定辅种记录');
+        }
+
+        $count = $builder->update(['status' => $status->value]);
+        return $this->success('ok', ['count' => $count]);
+    }
+
+    /**
      * 刷新辅种
      * @param Request $request
      * @return Response
