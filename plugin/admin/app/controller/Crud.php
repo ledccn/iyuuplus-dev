@@ -100,8 +100,13 @@ class Crud extends Base
             $field = null;
         }
         foreach ($where as $column => $value) {
+            // 空的模糊搜索关键词不参与筛选，避免 LIKE/NOT LIKE '%%' 改变结果。
+            $empty_like = is_array($value)
+                && in_array($value[0] ?? null, ['like', 'not like'], true)
+                && is_string($value[1] ?? null)
+                && trim($value[1]) === '';
             if (
-                $value === '' || !isset($allow_column[$column]) ||
+                $empty_like || $value === '' || !isset($allow_column[$column]) ||
                 is_array($value) && (empty($value) || !in_array($value[0], ['null', 'not null']) && !isset($value[1]))
             ) {
                 unset($where[$column]);
