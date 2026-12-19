@@ -334,6 +334,11 @@ class Client extends Clients
         } while (0 < $retry--);
 
         if ($curl->isSuccess()) {
+            // HTTP 成功不代表 RPC 执行成功，所有方法统一检查业务结果。
+            $result = json_decode((string)$curl->response, true);
+            if (!is_array($result) || ($result['result'] ?? null) !== 'success') {
+                throw new ServerErrorException('Transmission RPC ' . $method . ' 执行失败：' . $curl->response);
+            }
             return $curl->response;
         }
         if ($config->is_debug) {

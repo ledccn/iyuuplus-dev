@@ -19,6 +19,7 @@ use Iyuu\BittorrentClient\Utils;
 use plugin\cron\app\model\Crontab;
 use Rhilip\Bencode\Bencode;
 use Rhilip\Bencode\ParseException;
+use RuntimeException;
 use support\Log;
 use Throwable;
 use Webman\Event\Event;
@@ -188,25 +189,31 @@ class TransferServices
 
             $contractsTorrent->savePath = $downloadDir;
 
-            // 调度事件：把种子发送给下载器之前
-            $this->sendBefore($contractsTorrent, $fromBittorrentClient, $toBittorrentClient, $rocket);
+            $state = 0;
+            $ret = null;
+            try {
+                // 调度事件：把种子发送给下载器之前
+                $this->sendBefore($contractsTorrent, $fromBittorrentClient, $toBittorrentClient, $rocket);
 
-            echo "将把种子文件推送给下载器，正在转移做种客户端..." . PHP_EOL . PHP_EOL;
-            $ret = $toBittorrentClient->addTorrent($contractsTorrent);
-            echo '成功推送种子到下载器...' . PHP_EOL;
-
-            // 调度事件：把种子发送给下载器之后
-            $this->sendAfter($contractsTorrent, $fromBittorrentClient, $toBittorrentClient, $rocket, $ret);
-
-            if ($ret) {
+                echo "将把种子文件推送给下载器，正在转移做种客户端..." . PHP_EOL . PHP_EOL;
+                $ret = $toBittorrentClient->addTorrent($contractsTorrent);
+                if (!$ret) {
+                    throw new RuntimeException('目标下载器未确认添加成功');
+                }
                 $state = 1;
-                //转移成功时，删除做种，不删资源
+                echo '成功推送种子到下载器...' . PHP_EOL;
+
+                // 目标添加成功后才执行后续处理及来源删除。
+                $this->sendAfter($contractsTorrent, $fromBittorrentClient, $toBittorrentClient, $rocket, $ret);
                 if ($this->delete_torrent) {
                     $fromBittorrentClient->delete($rocket->torrentDelete);
                 }
-            } else {
-                // 失败的种子
-                $state = 0;
+            } catch (Throwable $throwable) {
+                $message = ($state ? '目标添加成功，后续处理失败：' : '目标添加失败：') . $throwable->getMessage();
+                echo $message . PHP_EOL;
+                $ret = $state
+                    ? (is_string($ret) ? $ret : json_encode($ret, JSON_UNESCAPED_UNICODE)) . "\n" . $message
+                    : $message;
             }
 
             Transfer::updateOrCreate($attributes, [

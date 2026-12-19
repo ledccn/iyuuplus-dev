@@ -6,6 +6,7 @@ use app\admin\services\client\ClientServices;
 use app\common\HasStaticBackup;
 use InvalidArgumentException;
 use Iyuu\BittorrentClient\ClientEnums;
+use Iyuu\BittorrentClient\Exception\ServerErrorException;
 use RuntimeException;
 
 /**
@@ -102,7 +103,12 @@ class ClientObserver
     public function saving(Client $model): void
     {
         $model->hostname = rtrim($model->hostname, '/');
-        ClientServices::testBittorrent($model)->status();
+        try {
+            ClientServices::testBittorrent($model)->status();
+        } catch (ServerErrorException $exception) {
+            // RuntimeException 在管理后台的可显示异常名单中，保留具体 RPC 错误。
+            throw new RuntimeException('下载器连接测试失败：' . $exception->getMessage(), 0, $exception);
+        }
     }
 
     /**
