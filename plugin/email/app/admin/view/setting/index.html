@@ -186,7 +186,7 @@
 <script src="/app/admin/component/layui/layui.js"></script>
 <script src="/app/admin/component/pear/pear.js"></script>
 <script src="/app/admin/admin/js/permission.js"></script>
-<script src="/app/admin/admin/js/common.js?_=20261219"></script>
+<script src="/app/admin/admin/js/common.js?_=20261221"></script>
 
 
 <!-- 模版设置 -->
@@ -287,7 +287,7 @@
         // 表格顶部搜索事件
         form.on("submit(table-query)", function(data) {
             table.reload("data-table", {
-                where: data.field
+                where: getTableQueryWhere("data-table", data.field)
             })
             return false;
         });

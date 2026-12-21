@@ -50,3 +50,14 @@ function reloadTableOnSort(obj) {
         })
     });
 }
+
+/**
+ * 查询仅沿用当前排序，筛选条件以本次提交为准。
+ */
+function getTableQueryWhere(tableId, fields) {
+    const sort = layui.table.getOptions(tableId).initSort;
+    if (!sort || !sort.type) {
+        return fields;
+    }
+    return Object.assign({}, fields, {field: sort.field, order: sort.type});
+}
