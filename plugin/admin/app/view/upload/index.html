@@ -89,7 +89,7 @@
         <script src="/app/admin/component/layui/layui.js?v=2.8.12"></script>
         <script src="/app/admin/component/pear/pear.js"></script>
         <script src="/app/admin/admin/js/permission.js"></script>
-        <script src="/app/admin/admin/js/common.js"></script>
+        <script src="/app/admin/admin/js/common.js?_=20261221"></script>
         <script>
 
             // 相关接口
@@ -308,7 +308,7 @@
                         page: {
                             curr: 1
                         },
-                        where: data.field
+                        where: getTableQueryWhere("data-table", data.field)
                     })
                     return false;
                 });
@@ -321,16 +321,7 @@
                 });
 
                 // 表格排序事件
-                table.on("sort(data-table)", function(obj){
-                    table.reload("data-table", {
-                        initSort: obj,
-                        scrollPos: "fixed",
-                        where: {
-                            field: obj.field,
-                            order: obj.type
-                        }
-                    });
-                });
+                table.on("sort(data-table)", reloadTableOnSort);
 
                 // 表格新增数据
                 let add = function() {

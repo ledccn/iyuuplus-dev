@@ -114,7 +114,7 @@
 <script src="/app/admin/component/layui/layui.js"></script>
 <script src="/app/admin/component/pear/pear.js"></script>
 <script src="/app/admin/admin/js/permission.js"></script>
-<script src="/app/admin/admin/js/common.js"></script>
+<script src="/app/admin/admin/js/common.js?_=20261221"></script>
 
 
 <!-- 标签设置 -->
@@ -221,16 +221,7 @@
             });
 
             // 表格排序事件
-            table.on("sort("+tableName+")", function(obj){
-                table.reload(tableName, {
-                    initSort: obj,
-                    scrollPos: "fixed",
-                    where: {
-                        field: obj.field,
-                        order: obj.type
-                    }
-                });
-            });
+            table.on("sort("+tableName+")", reloadTableOnSort);
 
             // 表格新增数据
             let add = function() {

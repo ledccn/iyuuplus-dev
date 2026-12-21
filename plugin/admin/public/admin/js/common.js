@@ -36,3 +36,28 @@ layui.$(function () {
     toggleSearchFormShow();
 });
 
+
+/**
+ * 服务端排序沿用表格当前已提交的筛选条件。
+ */
+function reloadTableOnSort(obj) {
+    layui.table.reload(obj.config.id, {
+        initSort: {field: obj.field, type: obj.type},
+        scrollPos: "fixed",
+        where: Object.assign({}, obj.config.where, {
+            field: obj.field,
+            order: obj.type
+        })
+    });
+}
+
+/**
+ * 查询仅沿用当前排序，筛选条件以本次提交为准。
+ */
+function getTableQueryWhere(tableId, fields) {
+    const sort = layui.table.getOptions(tableId).initSort;
+    if (!sort || !sort.type) {
+        return fields;
+    }
+    return Object.assign({}, fields, {field: sort.field, order: sort.type});
+}
